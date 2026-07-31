@@ -1,0 +1,41 @@
+name: Sync to theaether.tech
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - site_data.js
+      - CNAME
+
+jobs:
+  sync-live-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push design to live domain repository
+        env:
+          LIVE_REPO_TOKEN: ${{ secrets.LIVE_REPO_TOKEN }}
+        run: |
+          if [ -z "$LIVE_REPO_TOKEN" ]; then
+            echo "::warning::LIVE_REPO_TOKEN secret is not set."
+            echo "Add a GitHub PAT with repo access to 2025847545san-ai/2025847545san-ai.github.io"
+            echo "as repository secret LIVE_REPO_TOKEN, then re-run this workflow."
+            exit 0
+          fi
+
+          git clone "https://x-access-token:${LIVE_REPO_TOKEN}@github.com/2025847545san-ai/2025847545san-ai.github.io.git" live-site
+          cp index.html site_data.js CNAME live-site/
+          cd live-site
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html site_data.js CNAME
+          if git diff --staged --quiet; then
+            echo "Live site already up to date."
+          else
+            git commit -m "Sync new design from Aether-0/theaether.tech"
+            git push origin main
+            echo "Live site updated at https://theaether.tech"
+          fi
