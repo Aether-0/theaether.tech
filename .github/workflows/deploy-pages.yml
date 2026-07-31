@@ -22,8 +22,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Link custom domain on GitHub Pages
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const domain = 'theaether.tech';
+            try {
+              await github.rest.repos.updateInformationAboutPagesSite({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                build_type: 'workflow',
+                cname: domain,
+              });
+              core.info(`Custom domain set to ${domain}`);
+            } catch (error) {
+              core.warning(`Could not set custom domain via API: ${error.message}`);
+            }
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - id: deployment
         uses: actions/deploy-pages@v4
